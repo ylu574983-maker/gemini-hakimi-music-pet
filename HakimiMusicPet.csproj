@@ -13,10 +13,10 @@
     <RootNamespace>HakimiPet</RootNamespace>
     <Authors>Hakimi</Authors>
     <Product>反重力哈基米·音乐律动版</Product>
-    <Version>1.0.1</Version>
-    <AssemblyVersion>1.0.1.0</AssemblyVersion>
-    <FileVersion>1.0.1.0</FileVersion>
-    <InformationalVersion>1.0.1</InformationalVersion>
+    <Version>1.0.2</Version>
+    <AssemblyVersion>1.0.2.0</AssemblyVersion>
+    <FileVersion>1.0.2.0</FileVersion>
+    <InformationalVersion>1.0.2</InformationalVersion>
     <Description>反重力哈基米 · 音乐律动版：.NET 10 WPF 35骨实时3D桌宠 × 原生3D音乐道具 × WASAPI节拍监听 × 独立大字扫光桌面歌词</Description>
   </PropertyGroup>
 

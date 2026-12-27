@@ -11,6 +11,43 @@
         Width="760"
         Height="142">
 
+    <Window.Resources>
+        <Style x:Key="OverlayToolbarButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FFD8DEFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                CornerRadius="6"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2EFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#48FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Border x:Name="ChromeBorder"
             CornerRadius="16"
             Padding="18,8,18,12"
@@ -39,7 +76,7 @@
                                FontFamily="Microsoft YaHei UI"
                                FontSize="11.2"
                                FontWeight="SemiBold"
-                               MaxWidth="420"
+                               MaxWidth="220"
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center"/>
                     <Border x:Name="ToolbarVibeChip"
@@ -54,91 +91,114 @@
                                    FontFamily="Microsoft YaHei UI"
                                    FontSize="9.5"/>
                     </Border>
+                    <TextBlock x:Name="ToolbarStatusText"
+                               Text=""
+                               Foreground="#FFAEB8DF"
+                               FontFamily="Microsoft YaHei UI"
+                               FontSize="9.3"
+                               Margin="7,0,0,0"
+                               VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="⏮" ToolTip="上一首" Click="BtnPrev_Click"
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" Content="⏮" ToolTip="上一首" Click="BtnPrev_Click"
                             Width="24" Height="22" Padding="0" FontSize="10.5" Margin="1,0"
-                            Background="Transparent" Foreground="#FFE0E6FF" BorderThickness="0" Cursor="Hand"/>
-                    <Button x:Name="BtnOverlayPlayPause" Content="⏯" ToolTip="播放 / 暂停" Click="BtnPlayPause_Click"
+                            Background="Transparent" Foreground="#FFE0E6FF"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" x:Name="BtnOverlayPlayPause" Content="⏯" ToolTip="播放 / 暂停" Click="BtnPlayPause_Click"
                             Width="26" Height="22" Padding="0" FontSize="11" Margin="1,0"
-                            Background="#33FFFFFF" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                    <Button Content="⏭" ToolTip="下一首" Click="BtnNext_Click"
+                            Background="#33FFFFFF" Foreground="White"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" Content="⏭" ToolTip="下一首" Click="BtnNext_Click"
                             Width="24" Height="22" Padding="0" FontSize="10.5" Margin="1,0"
-                            Background="Transparent" Foreground="#FFE0E6FF" BorderThickness="0" Cursor="Hand"/>
+                            Background="Transparent" Foreground="#FFE0E6FF"/>
                     <Border Width="1" Height="13" Background="#44FFFFFF" Margin="6,0"/>
-                    <Button Content="-0.5s" ToolTip="歌词太快了：延后 0.5 秒" Click="BtnOffsetSlower_Click"
-                            Width="30" Height="22" Padding="0" FontSize="9.2" Margin="1,0"
-                            Background="Transparent" Foreground="#FFD8DEFF" BorderThickness="0" Cursor="Hand"/>
-                    <Button x:Name="BtnOverlayOffsetReset" Content="0.0s" ToolTip="当前单曲歌词偏移（点击归零）" Click="BtnOffsetReset_Click"
-                            MinWidth="32" Height="22" Padding="3,0" FontSize="9.2" Margin="0,0"
-                            Background="#22FFFFFF" Foreground="#FFBFCBFF" BorderThickness="0" Cursor="Hand"/>
-                    <Button Content="+0.5s" ToolTip="歌词有延迟：提前 0.5 秒" Click="BtnOffsetFaster_Click"
-                            Width="30" Height="22" Padding="0" FontSize="9.2" Margin="1,0"
-                            Background="Transparent" Foreground="#FFD8DEFF" BorderThickness="0" Cursor="Hand"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" Content="-0.2s" ToolTip="全局歌词偏移：延后 0.2s（对所有歌曲生效，Shift+点击 0.5s）" Click="BtnOffsetSlower_Click"
+                            Width="32" Height="22" Padding="0" FontSize="9.0" Margin="1,0"
+                            Background="Transparent" Foreground="#FFD8DEFF"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" x:Name="BtnOverlayOffsetReset" Content="0.0s" ToolTip="当前总偏移（全局 + 单曲残差，点击将全局与当前单曲归零）" Click="BtnOffsetReset_Click"
+                            MinWidth="34" Height="22" Padding="3,0" FontSize="9.2" Margin="0,0"
+                            Background="#22FFFFFF" Foreground="#FFBFCBFF"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" Content="+0.2s" ToolTip="全局歌词偏移：提前 0.2s（对所有歌曲生效，Shift+点击 0.5s）" Click="BtnOffsetFaster_Click"
+                            Width="32" Height="22" Padding="0" FontSize="9.0" Margin="1,0"
+                            Background="Transparent" Foreground="#FFD8DEFF"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" x:Name="BtnOverlayAutoCalibrate" Content="⚡" ToolTip="本地 WASAPI 听声自动校准当前单曲残差延迟（[-3.5s, +3.5s]）" Click="BtnAutoCalibrate_Click"
+                            Width="22" Height="22" Padding="0" FontSize="10.2" Margin="2,0,0,0"
+                            Background="Transparent" Foreground="#FFFFE28A"/>
                     <Border Width="1" Height="13" Background="#44FFFFFF" Margin="6,0"/>
-                    <Button Content="A-" ToolTip="缩小歌词字号" Click="BtnFontDown_Click"
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" x:Name="BtnOverlayTransMode" Content="译"
+                            ToolTip="切换歌词翻译 / 罗马音 / 副行显示模式" Click="BtnTransMode_Click"
+                            Width="24" Height="22" Padding="0" FontSize="10" FontWeight="SemiBold" Margin="1,0"
+                            Background="#22FFFFFF" Foreground="#FF9EE8FF"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" Content="A-" ToolTip="缩小歌词字号" Click="BtnFontDown_Click"
                             Width="24" Height="22" Padding="0" FontSize="10" Margin="1,0"
-                            Background="Transparent" Foreground="#FFD8DEFF" BorderThickness="0" Cursor="Hand"/>
-                    <Button Content="A+" ToolTip="放大歌词字号" Click="BtnFontUp_Click"
+                            Background="Transparent" Foreground="#FFD8DEFF"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" Content="A+" ToolTip="放大歌词字号" Click="BtnFontUp_Click"
                             Width="24" Height="22" Padding="0" FontSize="10" Margin="1,0"
-                            Background="Transparent" Foreground="#FFD8DEFF" BorderThickness="0" Cursor="Hand"/>
-                    <Button x:Name="BtnOverlayLock" Content="🔓" ToolTip="锁定并开启鼠标点击穿透（右键桌宠或托盘可解锁）" Click="BtnLock_Click"
+                            Background="Transparent" Foreground="#FFD8DEFF"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" x:Name="BtnOverlayLock" Content="🔓" ToolTip="锁定并开启鼠标点击穿透（右键桌宠或托盘可解锁）" Click="BtnLock_Click"
                             Width="24" Height="22" Padding="0" FontSize="10.5" Margin="3,0,1,0"
-                            Background="Transparent" Foreground="#FFFFDC9C" BorderThickness="0" Cursor="Hand"/>
-                    <Button Content="✕" ToolTip="隐藏桌面歌词" Click="BtnClose_Click"
+                            Background="Transparent" Foreground="#FFFFDC9C"/>
+                    <Button Style="{StaticResource OverlayToolbarButtonStyle}" Content="✕" ToolTip="隐藏桌面歌词" Click="BtnClose_Click"
                             Width="22" Height="22" Padding="0" FontSize="10.5" Margin="1,0,0,0"
-                            Background="Transparent" Foreground="#FFC8CEEE" BorderThickness="0" Cursor="Hand"/>
+                            Background="Transparent" Foreground="#FFC8CEEE"/>
                 </StackPanel>
             </Grid>
 
-            <!-- 大字双行歌词舞台（默认无底框全透明，仅保留高对比柔光阴影） -->
+            <!-- 大字双行歌词舞台（默认无底框全透明，支持长歌词跟随进度平滑横向滚动 + 边缘渐隐） -->
             <StackPanel Grid.Row="1"
                         VerticalAlignment="Center"
                         HorizontalAlignment="Center"
                         IsHitTestVisible="False">
-                <TextBlock x:Name="MainLyricText"
-                           Text=""
-                           FontFamily="Microsoft YaHei UI"
-                           FontSize="28"
-                           FontWeight="Bold"
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center"
-                           MaxWidth="724"
-                           TextTrimming="CharacterEllipsis">
-                    <TextBlock.RenderTransform>
-                        <TranslateTransform x:Name="MainLyricSlide" Y="0"/>
-                    </TextBlock.RenderTransform>
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="#F0060918" BlurRadius="8" ShadowDepth="1.5" Opacity="0.96"/>
-                    </TextBlock.Effect>
-                    <TextBlock.Foreground>
-                        <LinearGradientBrush x:Name="SweepBrush" StartPoint="0,0.5" EndPoint="1,0.5">
-                            <GradientStop x:Name="StopLitA" Color="#FFFFFFFF" Offset="0"/>
-                            <GradientStop x:Name="StopLitB" Color="#FF7BE9FF" Offset="0.01"/>
-                            <GradientStop x:Name="StopDimA" Color="#CFE4E9FF" Offset="0.04"/>
-                            <GradientStop x:Name="StopDimB" Color="#B8C8D2F8" Offset="1"/>
-                        </LinearGradientBrush>
-                    </TextBlock.Foreground>
-                </TextBlock>
+                <Grid x:Name="MainLyricViewport" Width="724" ClipToBounds="True" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="MainLyricText"
+                                   Text=""
+                                   FontFamily="Microsoft YaHei UI"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   TextWrapping="NoWrap"
+                                   Margin="0,2,0,4">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <TranslateTransform x:Name="MainLyricScroll" X="0" Y="0"/>
+                                    <TranslateTransform x:Name="MainLyricSlide" X="0" Y="0"/>
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#F0060918" BlurRadius="8" ShadowDepth="1.5" Opacity="0.96"/>
+                            </TextBlock.Effect>
+                            <TextBlock.Foreground>
+                                <LinearGradientBrush x:Name="SweepBrush" StartPoint="0,0.5" EndPoint="1,0.5">
+                                    <GradientStop x:Name="StopLitA" Color="#FFFFFFFF" Offset="0"/>
+                                    <GradientStop x:Name="StopLitB" Color="#FF7BE9FF" Offset="0.01"/>
+                                    <GradientStop x:Name="StopDimA" Color="#CFE4E9FF" Offset="0.04"/>
+                                    <GradientStop x:Name="StopDimB" Color="#B8C8D2F8" Offset="1"/>
+                                </LinearGradientBrush>
+                            </TextBlock.Foreground>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
 
-                <TextBlock x:Name="SubLyricText"
-                           Text=""
-                           FontFamily="Microsoft YaHei UI"
-                           FontSize="15"
-                           FontWeight="Medium"
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center"
-                           Margin="0,5,0,0"
-                           MaxWidth="716"
-                           TextTrimming="CharacterEllipsis"
-                           Foreground="#E8DCE6FF">
-                    <TextBlock.RenderTransform>
-                        <TranslateTransform x:Name="SubLyricSlide" Y="0"/>
-                    </TextBlock.RenderTransform>
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="#EE070A1A" BlurRadius="6" ShadowDepth="1" Opacity="0.92"/>
-                    </TextBlock.Effect>
-                </TextBlock>
+                <Grid x:Name="SubLyricViewport" Width="716" ClipToBounds="True" HorizontalAlignment="Center" Margin="0,3,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="SubLyricText"
+                                   Text=""
+                                   FontFamily="Microsoft YaHei UI"
+                                   FontSize="15"
+                                   FontWeight="Medium"
+                                   TextWrapping="NoWrap"
+                                   Margin="0,1,0,3"
+                                   Foreground="#E8DCE6FF">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <TranslateTransform x:Name="SubLyricScroll" X="0" Y="0"/>
+                                    <TranslateTransform x:Name="SubLyricSlide" X="0" Y="0"/>
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#EE070A1A" BlurRadius="6" ShadowDepth="1" Opacity="0.92"/>
+                            </TextBlock.Effect>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </Grid>
     </Border>

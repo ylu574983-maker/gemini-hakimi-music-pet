@@ -448,7 +448,7 @@ public sealed class MusicSessionMonitor : IDisposable
         private const double BoundSlackSec = 0.012;
         private const double DiscontinuitySec = 1.6;
         private const double MaxPublishAgeSec = 2.5;
-        private const double AppleMusicPipelineLeadSec = -0.45;
+        private const double AppleMusicPipelineLeadSec = 0.15;
 
         private readonly List<(double Low, double High)> _bounds = [];
         private double _lastRawPosSec = -1;
@@ -565,7 +565,7 @@ public sealed class MusicSessionMonitor : IDisposable
             }
             else if (!_hasEstimate)
             {
-                double elapsed = publishAgeSec >= 0 && publishAgeSec < 3600 ? publishAgeSec : 0;
+                double elapsed = publishAgeSec >= 0 && publishAgeSec <= 10.0 ? publishAgeSec : 0;
                 double initPos = rawSec + 0.5 + AppleMusicPipelineLeadSec + elapsed;
                 _estimatedOffsetSec = initPos - nowMono;
                 _hasEstimate = true;

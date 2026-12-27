@@ -30,6 +30,15 @@ public enum MusicVibePreference
     Off
 }
 
+public enum LyricTranslationMode
+{
+    Translation,         // 优先中文译文，无译文时显示下一句预告（默认）
+    Romanization,        // 优先罗马音/音译，无罗马音时回退译文或下一句
+    TranslationAndRoman, // 同时显示罗马音与译文
+    NextLineOnly,        // 关闭翻译，副行始终显示下一句预告
+    OriginalOnly         // 纯净单行原文，隐藏副行
+}
+
 public class PetState
 {
     public int Affinity { get; set; } = 15;
@@ -52,6 +61,8 @@ public class PetState
     public double DesktopLyricsFontSize { get; set; } = 28.0;
     public double? DesktopLyricsLeft { get; set; }
     public double? DesktopLyricsTop { get; set; }
+    public int GlobalLyricOffsetMs { get; set; } = 0;
+    public LyricTranslationMode LyricTranslationMode { get; set; } = LyricTranslationMode.Translation;
     public Dictionary<string, int> LyricOffsetsMs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string ManualExpression { get; set; } = "auto";
     // 旧字段保留以兼容反序列化既有 state.json

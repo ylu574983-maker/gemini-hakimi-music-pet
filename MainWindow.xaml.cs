@@ -113,6 +113,8 @@ public partial class MainWindow : Window
     private readonly AudioBeatAnalyzer _beatAnalyzer = new();
     private readonly MusicSessionMonitor _musicMonitor = new();
     private readonly MiniLyricsService _lyricsService = new();
+    private readonly LyricAutoCalibrator _lyricCalibrator = new();
+    private string _calibratorStatusText = string.Empty;
     private LyricsOverlayWindow? _lyricsOverlay;
     private double _demoLyricClock;
     private static readonly (string Main, string Sub)[] DemoDjLyrics =
@@ -2554,6 +2556,21 @@ public partial class MainWindow : Window
             }, Math.Abs(_state.DesktopLyricsFontSize - fs) < 1.0);
         }
         musicMenu.Items.Add(lyricsSizeMenu);
+        var lyricsTransMenu = new MenuItem { Header = "🌐 歌词翻译与副行显示" };
+        (LyricTranslationMode Mode, string Label)[] transItems =
+        [
+            (LyricTranslationMode.Translation, "译文优先（无译文显示下一句）"),
+            (LyricTranslationMode.Romanization, "罗马音 / 音译优先"),
+            (LyricTranslationMode.TranslationAndRoman, "罗马音 + 译文双显"),
+            (LyricTranslationMode.NextLineOnly, "仅下一句预告（关闭翻译）"),
+            (LyricTranslationMode.OriginalOnly, "纯净单行原文（隐藏副行）")
+        ];
+        foreach (var (tm, tl) in transItems)
+        {
+            var capturedMode = tm;
+            AddItem(lyricsTransMenu, tl, () => SetLyricTranslationMode(capturedMode), _state.LyricTranslationMode == tm);
+        }
+        musicMenu.Items.Add(lyricsTransMenu);
         AddItem(musicMenu, "🎯 重置桌面歌词到底部居中", () =>
         {
             _lyricsOverlay?.CenterBottom(save: true);
@@ -2939,6 +2956,7 @@ public partial class MainWindow : Window
         try { _lyricsCts?.Dispose(); } catch { }
         _musicMonitor.Dispose();
         _beatAnalyzer.Dispose();
+        _lyricCalibrator.Dispose();
         _lyricsService.Dispose();
         if (_lyricsOverlay != null)
         {
@@ -2990,6 +3008,48 @@ public partial class MainWindow : Window
         };
         _lyricsOverlay.OffsetAdjusted += deltaMs => AdjustCurrentLyricOffset(deltaMs, reset: false);
         _lyricsOverlay.OffsetResetRequested += () => AdjustCurrentLyricOffset(0, reset: true);
+        _lyricsOverlay.AutoCalibrateRequested += () =>
+        {
+            if (!_musicDemoEnabled && _lastMusicSnap.HasSession && _currentLyrics is { Lines.Count: >= 4 })
+            {
+                _lyricCalibrator.UpdatePlaybackState(_lastMusicSnap, _state.GlobalLyricOffsetMs);
+                _lyricCalibrator.StartForTrack(_lastMusicSnap.SongKey, _currentLyrics, manualTrigger: true, existingOffsetMs: 0);
+                ShowBubble("⚡ 正在本地监听人声包络，自动对齐当前歌曲残差延迟（约 14~22s）…", 4.0, force: true);
+            }
+            else
+            {
+                ShowBubble("请先播放一首带歌词的歌再点自动校准哦~", 3.2, force: true);
+            }
+        };
+        _lyricsOverlay.TranslationModeChanged += SetLyricTranslationMode;
+        RefreshOffsetBadge();
+        _lyricsOverlay.UpdateTranslationModeBadge(_state.LyricTranslationMode);
+
+        _lyricCalibrator.StatusChanged += status =>
+        {
+            if (_musicClosing) return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                _calibratorStatusText = status;
+                UpdateLyricsSourceStatusUi();
+            });
+        };
+        _lyricCalibrator.OffsetCalibrated += (songKey, appliedMs, conf, epMs) =>
+        {
+            if (_musicClosing) return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (appliedMs == 0) _state.LyricOffsetsMs.Remove(songKey);
+                else _state.LyricOffsetsMs[songKey] = appliedMs;
+                _state.Save();
+                if (_lastMusicSnap.SongKey == songKey)
+                {
+                    RefreshOffsetBadge();
+                    PushDesktopLyricsOverlay();
+                    RefreshMusicCapsuleText();
+                }
+            });
+        };
 
         _musicMonitor.SnapshotUpdated += snap =>
         {
@@ -3013,6 +3073,7 @@ public partial class MainWindow : Window
         bool prevPlaying = _wasMusicPlaying;
         _lastMusicSnap = snap;
         _wasMusicPlaying = snap.IsPlaying;
+        _lyricCalibrator.UpdatePlaybackState(snap, _state.GlobalLyricOffsetMs);
 
         if (!_musicDemoEnabled)
         {
@@ -3052,11 +3113,25 @@ public partial class MainWindow : Window
     private void OnMusicTrackChanged(MusicPlaybackSnapshot snap)
     {
         _currentLyrics = null;
+        _calibratorStatusText = string.Empty;
+        _lyricCalibrator.StopSession();
         _lastLyricHumAt = DateTime.UtcNow;
-        _lyricsOverlay?.UpdateOffsetBadge(GetCurrentLyricOffsetMs());
+
+        // 若本地全局偏移为 0 且尚未记忆该歌残差偏移，只读继承原版 AppleMusicLyrics 的已校准单曲偏移
+        if (_state.GlobalLyricOffsetMs == 0
+            && !_state.LyricOffsetsMs.ContainsKey(snap.SongKey)
+            && MiniLyricsService.TryReadExternalSongOffsetMs(snap.SongKey, out int extOffMs)
+            && extOffMs != 0)
+        {
+            _state.LyricOffsetsMs[snap.SongKey] = extOffMs;
+            _state.Save();
+        }
+        _lyricCalibrator.UpdatePlaybackState(snap, _state.GlobalLyricOffsetMs);
+        RefreshOffsetBadge();
+        UpdateLyricsSourceStatusUi();
         RefreshMusicCapsuleText();
 
-        // 异步拉取实时歌词（不阻塞 UI）
+        // 异步拉取多源逐字歌词（不阻塞 UI）
         try { _lyricsCts?.Cancel(); } catch { }
         try { _lyricsCts?.Dispose(); } catch { }
         _lyricsCts = new CancellationTokenSource();
@@ -3075,7 +3150,12 @@ public partial class MainWindow : Window
                 if (_lastMusicSnap.SongKey == songKey)
                 {
                     _currentLyrics = doc;
+                    UpdateLyricsSourceStatusUi();
                     RefreshMusicCapsuleText();
+                    if (doc is { Lines.Count: >= 4 } && _lastMusicSnap.IsPlaying)
+                    {
+                        _lyricCalibrator.StartForTrack(songKey, doc, manualTrigger: false, existingOffsetMs: GetSingleTrackLyricResidualMs());
+                    }
                 }
             });
         }, ct);
@@ -3252,24 +3332,126 @@ public partial class MainWindow : Window
         }
     }
 
-    private int GetCurrentLyricOffsetMs()
+    private int GetSingleTrackLyricResidualMs()
     {
         string key = _lastMusicSnap.SongKey;
         if (string.IsNullOrEmpty(key) || _state.LyricOffsetsMs == null) return 0;
         return _state.LyricOffsetsMs.TryGetValue(key, out int val) ? val : 0;
     }
 
+    private int GetEffectiveLyricOffsetMs() =>
+        _state.GlobalLyricOffsetMs + GetSingleTrackLyricResidualMs();
+
+    private void RefreshOffsetBadge()
+    {
+        int residual = GetSingleTrackLyricResidualMs();
+        _lyricsOverlay?.UpdateOffsetBadge(GetEffectiveLyricOffsetMs(), _state.GlobalLyricOffsetMs, residual);
+    }
+
     private void AdjustCurrentLyricOffset(int deltaMs, bool reset)
     {
         string key = _lastMusicSnap.SongKey;
-        if (string.IsNullOrEmpty(key)) return;
-        int next = reset ? 0 : Math.Clamp(GetCurrentLyricOffsetMs() + deltaMs, -15000, 15000);
-        if (next == 0) _state.LyricOffsetsMs.Remove(key);
-        else _state.LyricOffsetsMs[key] = next;
+        if (reset)
+        {
+            _state.GlobalLyricOffsetMs = 0;
+            if (!string.IsNullOrEmpty(key)) _state.LyricOffsetsMs.Remove(key);
+        }
+        else
+        {
+            _state.GlobalLyricOffsetMs = Math.Clamp(_state.GlobalLyricOffsetMs + deltaMs, -15000, 15000);
+        }
         _state.Save();
-        _lyricsOverlay?.UpdateOffsetBadge(next);
+        _lyricCalibrator.UpdatePlaybackState(_lastMusicSnap, _state.GlobalLyricOffsetMs);
+        RefreshOffsetBadge();
         PushDesktopLyricsOverlay();
         RefreshMusicCapsuleText();
+    }
+
+    private void UpdateLyricsSourceStatusUi()
+    {
+        if (_lyricsOverlay == null) return;
+        if (_musicDemoEnabled) { _lyricsOverlay.UpdateSourceStatus("演示模式"); return; }
+        string src = _currentLyrics?.SourceBadge ?? "";
+        string cal = _calibratorStatusText;
+        string text = (string.IsNullOrEmpty(src), string.IsNullOrEmpty(cal)) switch
+        {
+            (false, false) => $"{src} · {cal}",
+            (false, true) => src,
+            (true, false) => cal,
+            _ => ""
+        };
+        _lyricsOverlay.UpdateSourceStatus(text);
+    }
+
+    private void SetLyricTranslationMode(LyricTranslationMode mode)
+    {
+        _state.LyricTranslationMode = mode;
+        _state.Save();
+        _lyricsOverlay?.UpdateTranslationModeBadge(mode);
+        PushDesktopLyricsOverlay();
+        RefreshMusicCapsuleText();
+        string tip = mode switch
+        {
+            LyricTranslationMode.Romanization => "🌐 歌词副行已切换为：罗马音 / 音译优先",
+            LyricTranslationMode.TranslationAndRoman => "🌐 歌词副行已切换为：罗马音 + 译文双显",
+            LyricTranslationMode.NextLineOnly => "🌐 歌词副行已切换为：仅下一句预告（关闭翻译）",
+            LyricTranslationMode.OriginalOnly => "🌐 歌词已切换为：纯净单行原文",
+            _ => "🌐 歌词副行已切换为：译文优先"
+        };
+        ShowBubble(tip, 2.8, force: true);
+    }
+
+    private string ResolveSubLine(LyricLine cur, string nextMain, out bool isSubTranslation)
+    {
+        switch (_state.LyricTranslationMode)
+        {
+            case LyricTranslationMode.Romanization:
+                if (!string.IsNullOrWhiteSpace(cur.Romanization)) { isSubTranslation = true; return cur.Romanization!; }
+                if (!string.IsNullOrWhiteSpace(cur.Translation)) { isSubTranslation = true; return cur.Translation!; }
+                isSubTranslation = false;
+                return nextMain;
+
+            case LyricTranslationMode.TranslationAndRoman:
+                bool hasR = !string.IsNullOrWhiteSpace(cur.Romanization);
+                bool hasT = !string.IsNullOrWhiteSpace(cur.Translation);
+                if (hasR && hasT) { isSubTranslation = true; return $"{cur.Romanization} · {cur.Translation}"; }
+                if (hasR) { isSubTranslation = true; return cur.Romanization!; }
+                if (hasT) { isSubTranslation = true; return cur.Translation!; }
+                isSubTranslation = false;
+                return nextMain;
+
+            case LyricTranslationMode.NextLineOnly:
+                isSubTranslation = false;
+                return nextMain;
+
+            case LyricTranslationMode.OriginalOnly:
+                isSubTranslation = false;
+                return "";
+
+            default: // Translation
+                if (!string.IsNullOrWhiteSpace(cur.Translation)) { isSubTranslation = true; return cur.Translation!; }
+                isSubTranslation = false;
+                return nextMain;
+        }
+    }
+
+    private string FormatCapsuleLyricLine(LyricLine line)
+    {
+        return _state.LyricTranslationMode switch
+        {
+            LyricTranslationMode.OriginalOnly or LyricTranslationMode.NextLineOnly => $"♪ {line.Text}",
+            LyricTranslationMode.Romanization => !string.IsNullOrWhiteSpace(line.Romanization)
+                ? $"♪ {line.Text} · {line.Romanization}"
+                : (!string.IsNullOrWhiteSpace(line.Translation) ? $"♪ {line.Text} · {line.Translation}" : $"♪ {line.Text}"),
+            LyricTranslationMode.TranslationAndRoman => (string.IsNullOrWhiteSpace(line.Romanization), string.IsNullOrWhiteSpace(line.Translation)) switch
+            {
+                (false, false) => $"♪ {line.Text} · {line.Romanization} / {line.Translation}",
+                (false, true) => $"♪ {line.Text} · {line.Romanization}",
+                (true, false) => $"♪ {line.Text} · {line.Translation}",
+                _ => $"♪ {line.Text}"
+            },
+            _ => string.IsNullOrWhiteSpace(line.Translation) ? $"♪ {line.Text}" : $"♪ {line.Text} · {line.Translation}"
+        };
     }
 
     private void PushDesktopLyricsOverlay()
@@ -3284,11 +3466,12 @@ public partial class MainWindow : Window
             double prog = (_demoLyricClock % lineDur) / lineDur;
             string songHdr = _musicDemoHype ? "赛博 DJ 演示节奏 · 128 BPM" : "星空 Lo-Fi 演示旋律 · 78 BPM";
             string badge = _musicDemoHype ? "🎛 128" : "🎧 惬意";
+            string demoSub = _state.LyricTranslationMode == LyricTranslationMode.OriginalOnly ? "" : pool[idx].Sub;
             _lyricsOverlay.UpdateLyricsDisplay(
                 songHdr, isPlaying: true, isHype: _musicDemoHype, badgeText: badge,
-                mainLine: pool[idx].Main, subLine: pool[idx].Sub,
+                mainLine: pool[idx].Main, subLine: demoSub,
                 isSubTranslation: true, lineProgress01: prog,
-                lineSignature: $"demo:{_musicDemoHype}:{idx}");
+                lineSignature: $"demo:{_musicDemoHype}:{idx}:{(int)_state.LyricTranslationMode}");
             return;
         }
 
@@ -3302,21 +3485,22 @@ public partial class MainWindow : Window
                 ? (_lastAudioMetrics.EstimatedBpm > 50 ? $"🎛 {(int)Math.Round(_lastAudioMetrics.EstimatedBpm)}" : "🎛 DJ")
                 : "🎧 惬意";
 
-        double posMs = Math.Max(0, _lastMusicSnap.GetEstimatedPositionMs() + GetCurrentLyricOffsetMs());
+        double posMs = Math.Max(0, _lastMusicSnap.GetEstimatedPositionMs() + GetEffectiveLyricOffsetMs());
         int lineIdx = MiniLyricsService.GetActiveLineIndex(_currentLyrics, posMs);
         if (_currentLyrics != null && lineIdx >= 0 && lineIdx < _currentLyrics.Lines.Count)
         {
             var cur = _currentLyrics.Lines[lineIdx];
-            double span = Math.Max(400.0, cur.EndMs - cur.StartMs);
-            double progress = Math.Clamp((posMs - cur.StartMs) / span, 0.0, 1.0);
-            bool hasTrans = !string.IsNullOrWhiteSpace(cur.Translation);
-            string sub = hasTrans
-                ? cur.Translation!
-                : (lineIdx + 1 < _currentLyrics.Lines.Count ? _currentLyrics.Lines[lineIdx + 1].Text : "");
+            double progress = MiniLyricsService.ComputeLineSweepProgress(cur, posMs);
+            string nextMain = "";
+            for (int k = lineIdx + 1; k < _currentLyrics.Lines.Count; k++)
+            {
+                if (!_currentLyrics.Lines[k].IsBg) { nextMain = _currentLyrics.Lines[k].Text; break; }
+            }
+            string sub = ResolveSubLine(cur, nextMain, out bool isSubTrans);
             _lyricsOverlay.UpdateLyricsDisplay(
                 header, _lastMusicSnap.IsPlaying, _isMusicHypeVisual, badgeText,
-                cur.Text, sub, isSubTranslation: hasTrans, lineProgress01: progress,
-                lineSignature: $"{_lastMusicSnap.SongKey}:{lineIdx}");
+                cur.Text, sub, isSubTranslation: isSubTrans, lineProgress01: progress,
+                lineSignature: $"{_lastMusicSnap.SongKey}:{lineIdx}:{(int)_state.LyricTranslationMode}");
         }
         else if (_currentLyrics != null && _currentLyrics.Lines.Count > 0)
         {
@@ -3365,14 +3549,12 @@ public partial class MainWindow : Window
         double durMs = _lastMusicSnap.DurationMs;
         MusicProgressBar.Width = durMs > 1000 ? Math.Clamp(274.0 * (posMs / durMs), 0, 274.0) : 0;
 
-        double lyricPosMs = Math.Max(0, posMs + GetCurrentLyricOffsetMs());
+        double lyricPosMs = Math.Max(0, posMs + GetEffectiveLyricOffsetMs());
         int lineIdx = MiniLyricsService.GetActiveLineIndex(_currentLyrics, lyricPosMs);
         if (_currentLyrics != null && lineIdx >= 0 && lineIdx < _currentLyrics.Lines.Count)
         {
             var line = _currentLyrics.Lines[lineIdx];
-            MusicLyricText.Text = string.IsNullOrWhiteSpace(line.Translation)
-                ? $"♪ {line.Text}"
-                : $"♪ {line.Text} · {line.Translation}";
+            MusicLyricText.Text = FormatCapsuleLyricLine(line);
 
             // 定期用气泡哼唱当前这句歌词（避免和监控卡片叠在一起）
             if (_state.MusicLyricBubblesEnabled && _lastMusicSnap.IsPlaying && !_state.MuteBubbles
@@ -3381,9 +3563,10 @@ public partial class MainWindow : Window
                 && (DateTime.UtcNow - _lastLyricHumAt).TotalSeconds >= 22)
             {
                 _lastLyricHumAt = DateTime.UtcNow;
-                string hum = string.IsNullOrWhiteSpace(line.Translation)
+                string humSub = ResolveSubLine(line, "", out bool isHumSub);
+                string hum = (!isHumSub || string.IsNullOrWhiteSpace(humSub))
                     ? $"♪ “{line.Text}” ~"
-                    : $"♪ “{line.Text}”\n{line.Translation}";
+                    : $"♪ “{line.Text}”\n{humSub}";
                 ShowBubble(hum, 4.4);
             }
         }

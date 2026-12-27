@@ -11,6 +11,43 @@
         Width="460"
         Height="515">
 
+    <Window.Resources>
+        <Style x:Key="DarkGlassButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FFD4DCFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                CornerRadius="6"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2EFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#48FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid x:Name="RootGrid" Background="{x:Null}">
         <!-- 反重力实时监控 HUD 卡片（单击桌宠弹出，悬停暂停自动关闭） -->
         <Border x:Name="MonitorCard"
@@ -449,21 +486,21 @@
 
                     <!-- 右侧控制按钮：上一首 / 播放暂停 / 下一首 / 一键切 Vibe -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="⏮" ToolTip="上一首" Click="BtnMusicPrev_Click"
+                        <Button Style="{StaticResource DarkGlassButtonStyle}" Content="⏮" ToolTip="上一首" Click="BtnMusicPrev_Click"
                                 Width="20" Height="22" Padding="0" FontSize="9.5"
-                                Background="Transparent" Foreground="#FFD4DCFF" BorderThickness="0" Cursor="Hand"/>
-                        <Button x:Name="BtnMusicPlayPause" Content="⏯" ToolTip="播放 / 暂停" Click="BtnMusicPlayPause_Click"
+                                Background="Transparent" Foreground="#FFD4DCFF"/>
+                        <Button Style="{StaticResource DarkGlassButtonStyle}" x:Name="BtnMusicPlayPause" Content="⏯" ToolTip="播放 / 暂停" Click="BtnMusicPlayPause_Click"
                                 Width="22" Height="22" Padding="0" FontSize="10.5"
-                                Background="#26FFFFFF" Foreground="#FFFFFFFF" BorderThickness="0" Cursor="Hand"/>
-                        <Button Content="⏭" ToolTip="下一首" Click="BtnMusicNext_Click"
+                                Background="#26FFFFFF" Foreground="#FFFFFFFF"/>
+                        <Button Style="{StaticResource DarkGlassButtonStyle}" Content="⏭" ToolTip="下一首" Click="BtnMusicNext_Click"
                                 Width="20" Height="22" Padding="0" FontSize="9.5"
-                                Background="Transparent" Foreground="#FFD4DCFF" BorderThickness="0" Cursor="Hand"/>
-                        <Button x:Name="BtnMusicVibeToggle" Content="🎛" ToolTip="一键切换：自动 / 星空耳机 / DJ打碟" Click="BtnMusicVibeToggle_Click"
+                                Background="Transparent" Foreground="#FFD4DCFF"/>
+                        <Button Style="{StaticResource DarkGlassButtonStyle}" x:Name="BtnMusicVibeToggle" Content="🎛" ToolTip="一键切换：自动 / 星空耳机 / DJ打碟" Click="BtnMusicVibeToggle_Click"
                                 Width="21" Height="22" Padding="0" Margin="1,0,0,0" FontSize="10"
-                                Background="Transparent" Foreground="#FFFFC8EC" BorderThickness="0" Cursor="Hand"/>
-                        <Button x:Name="BtnToggleDesktopLyrics" Content="词" ToolTip="显示 / 隐藏独立大字桌面歌词" Click="BtnToggleDesktopLyrics_Click"
+                                Background="Transparent" Foreground="#FFFFC8EC"/>
+                        <Button Style="{StaticResource DarkGlassButtonStyle}" x:Name="BtnToggleDesktopLyrics" Content="词" ToolTip="显示 / 隐藏独立大字桌面歌词" Click="BtnToggleDesktopLyrics_Click"
                                 Width="19" Height="22" Padding="0" Margin="1,0,0,0" FontSize="9.8" FontWeight="Bold"
-                                Background="#22FFFFFF" Foreground="#FF9EE8FF" BorderThickness="0" Cursor="Hand"/>
+                                Background="#22FFFFFF" Foreground="#FF9EE8FF"/>
                     </StackPanel>
                 </Grid>
 
