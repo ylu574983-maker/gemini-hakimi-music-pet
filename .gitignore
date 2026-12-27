@@ -1,0 +1,23 @@
+# .NET build & publish outputs
+bin/
+obj/
+dist/
+release/
+.vs/
+*.user
+*.suo
+*crash*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Blender engineering & backup files (distributed via Release asset zip)
+*.blend
+*.blend1
+*.blend2
+
+# Debug render outputs
+tools/_dj_renders/
+tools/_dj35_renders/
+tools/*_check.png
