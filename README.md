@@ -45,7 +45,7 @@
 - **独立无边框「哈基米大字桌面歌词浮窗」**：
   - 平时全透明无底框，仅显示 **28px 粗体主行（可调 18~44px）+ 副行（译文或下一句预告）**，配高对比柔光阴影；
   - **60fps 逐行渐变扫光**（慢歌冰青白 / 燃曲粉紫白）+ 切行 200ms 上浮淡入动画；
-  - 鼠标悬停浮现暗紫毛玻璃控制条，支持拖拽记忆位置、`A-/A+` 调字号、切歌暂停与 **`🔓/🔒` Win32 鼠标点击穿透锁定**（桌宠右键或托盘可随时解锁）。
+  - 鼠标悬停浮现暗紫毛玻璃控制条，支持拖拽记忆位置、`A-/A+` 调字号、`-0.5s / 0.0s / +0.5s` 单曲偏移微调（按歌持久化）、切歌暂停与 **`🔓/🔒` Win32 鼠标点击穿透锁定**（桌宠右键或托盘可随时解锁）。
 - **底部悬浮迷你曲目歌词胶囊**：自转圆形专辑封面、歌名、Vibe/BPM 徽章、2px 细进度条、上下首、播放暂停、一键切 Vibe 与 `词` 快捷开关。
 - **智能防打断**：放歌/打碟/演示期间禁止随机打盹、键鼠闲置休眠与扛着 DJ 台乱飘。
 
@@ -57,12 +57,12 @@
 
 ## 📦 下载与运行
 
-前往 [GitHub Releases](https://github.com/ylu574983-maker/gemini-hakimi-music-pet/releases/tag/v1.0.0) 下载：
+前往 [GitHub Releases](https://github.com/ylu574983-maker/gemini-hakimi-music-pet/releases/tag/v1.0.1) 下载：
 
-1. **`HakimiMusicPet-v1.0.0-win-x64-portable.zip`** — **免安装自包含便携版**（内置运行时，解压后双击 `HakimiMusicPet.exe` 即可运行）。
-2. **`HakimiMusicPet-v1.0.0-win-x64-framework-dependent.zip`** — **轻量框架依赖版**（需安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)）。
-3. **`HakimiMusicPet-v1.0.0-35Bone-Blend-Assets.zip`** — **35 骨 3D 二创资产包**（含 `hakimi_rigged_35.blend`、贴图及 `rebuild_35bone_rig.py` 重建脚本）。
-4. **`SHA256SUMS.txt`** — 以上全部压缩包的 SHA-256 校验值。
+1. **`HakimiMusicPet-v1.0.1-win-x64-portable.zip`** — **免安装自包含便携版**（内置运行时，解压后双击 `HakimiMusicPet.exe` 即可运行）。
+2. **`HakimiMusicPet-v1.0.1-win-x64-framework-dependent.zip`** — **轻量框架依赖版**（需安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)）。
+3. **`HakimiMusicPet-v1.0.0-35Bone-Blend-Assets.zip`** — **35 骨 3D 二创资产包**（位于 `v1.0.0` Release，含 `hakimi_rigged_35.blend`、贴图及 `rebuild_35bone_rig.py` 重建脚本）。
+4. **`SHA256SUMS.txt`** — 以上压缩包的 SHA-256 校验值。
 
 ### 从源码编译
 需要 Windows 10/11 与 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)：

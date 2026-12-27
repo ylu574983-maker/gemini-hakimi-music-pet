@@ -66,6 +66,16 @@
                             Width="24" Height="22" Padding="0" FontSize="10.5" Margin="1,0"
                             Background="Transparent" Foreground="#FFE0E6FF" BorderThickness="0" Cursor="Hand"/>
                     <Border Width="1" Height="13" Background="#44FFFFFF" Margin="6,0"/>
+                    <Button Content="-0.5s" ToolTip="歌词太快了：延后 0.5 秒" Click="BtnOffsetSlower_Click"
+                            Width="30" Height="22" Padding="0" FontSize="9.2" Margin="1,0"
+                            Background="Transparent" Foreground="#FFD8DEFF" BorderThickness="0" Cursor="Hand"/>
+                    <Button x:Name="BtnOverlayOffsetReset" Content="0.0s" ToolTip="当前单曲歌词偏移（点击归零）" Click="BtnOffsetReset_Click"
+                            MinWidth="32" Height="22" Padding="3,0" FontSize="9.2" Margin="0,0"
+                            Background="#22FFFFFF" Foreground="#FFBFCBFF" BorderThickness="0" Cursor="Hand"/>
+                    <Button Content="+0.5s" ToolTip="歌词有延迟：提前 0.5 秒" Click="BtnOffsetFaster_Click"
+                            Width="30" Height="22" Padding="0" FontSize="9.2" Margin="1,0"
+                            Background="Transparent" Foreground="#FFD8DEFF" BorderThickness="0" Cursor="Hand"/>
+                    <Border Width="1" Height="13" Background="#44FFFFFF" Margin="6,0"/>
                     <Button Content="A-" ToolTip="缩小歌词字号" Click="BtnFontDown_Click"
                             Width="24" Height="22" Padding="0" FontSize="10" Margin="1,0"
                             Background="Transparent" Foreground="#FFD8DEFF" BorderThickness="0" Cursor="Hand"/>

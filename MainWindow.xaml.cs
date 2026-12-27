@@ -2988,6 +2988,8 @@ public partial class MainWindow : Window
             UpdateMusicCapsuleVisibility();
             ShowBubble("已隐藏独立大字桌面歌词，点击胶囊「词」或右键菜单可随时找回~", 3.8, force: true);
         };
+        _lyricsOverlay.OffsetAdjusted += deltaMs => AdjustCurrentLyricOffset(deltaMs, reset: false);
+        _lyricsOverlay.OffsetResetRequested += () => AdjustCurrentLyricOffset(0, reset: true);
 
         _musicMonitor.SnapshotUpdated += snap =>
         {
@@ -3051,6 +3053,7 @@ public partial class MainWindow : Window
     {
         _currentLyrics = null;
         _lastLyricHumAt = DateTime.UtcNow;
+        _lyricsOverlay?.UpdateOffsetBadge(GetCurrentLyricOffsetMs());
         RefreshMusicCapsuleText();
 
         // 异步拉取实时歌词（不阻塞 UI）
@@ -3249,6 +3252,26 @@ public partial class MainWindow : Window
         }
     }
 
+    private int GetCurrentLyricOffsetMs()
+    {
+        string key = _lastMusicSnap.SongKey;
+        if (string.IsNullOrEmpty(key) || _state.LyricOffsetsMs == null) return 0;
+        return _state.LyricOffsetsMs.TryGetValue(key, out int val) ? val : 0;
+    }
+
+    private void AdjustCurrentLyricOffset(int deltaMs, bool reset)
+    {
+        string key = _lastMusicSnap.SongKey;
+        if (string.IsNullOrEmpty(key)) return;
+        int next = reset ? 0 : Math.Clamp(GetCurrentLyricOffsetMs() + deltaMs, -15000, 15000);
+        if (next == 0) _state.LyricOffsetsMs.Remove(key);
+        else _state.LyricOffsetsMs[key] = next;
+        _state.Save();
+        _lyricsOverlay?.UpdateOffsetBadge(next);
+        PushDesktopLyricsOverlay();
+        RefreshMusicCapsuleText();
+    }
+
     private void PushDesktopLyricsOverlay()
     {
         if (_lyricsOverlay == null) return;
@@ -3279,7 +3302,7 @@ public partial class MainWindow : Window
                 ? (_lastAudioMetrics.EstimatedBpm > 50 ? $"🎛 {(int)Math.Round(_lastAudioMetrics.EstimatedBpm)}" : "🎛 DJ")
                 : "🎧 惬意";
 
-        double posMs = _lastMusicSnap.GetEstimatedPositionMs();
+        double posMs = Math.Max(0, _lastMusicSnap.GetEstimatedPositionMs() + GetCurrentLyricOffsetMs());
         int lineIdx = MiniLyricsService.GetActiveLineIndex(_currentLyrics, posMs);
         if (_currentLyrics != null && lineIdx >= 0 && lineIdx < _currentLyrics.Lines.Count)
         {
@@ -3342,7 +3365,8 @@ public partial class MainWindow : Window
         double durMs = _lastMusicSnap.DurationMs;
         MusicProgressBar.Width = durMs > 1000 ? Math.Clamp(274.0 * (posMs / durMs), 0, 274.0) : 0;
 
-        int lineIdx = MiniLyricsService.GetActiveLineIndex(_currentLyrics, posMs);
+        double lyricPosMs = Math.Max(0, posMs + GetCurrentLyricOffsetMs());
+        int lineIdx = MiniLyricsService.GetActiveLineIndex(_currentLyrics, lyricPosMs);
         if (_currentLyrics != null && lineIdx >= 0 && lineIdx < _currentLyrics.Lines.Count)
         {
             var line = _currentLyrics.Lines[lineIdx];

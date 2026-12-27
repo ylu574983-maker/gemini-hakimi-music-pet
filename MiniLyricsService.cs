@@ -187,7 +187,7 @@ public sealed class MiniLyricsService : IDisposable
                 if (doc != null) return doc;
             }
 
-            // 回退 search 接口
+            // 回退 search 接口，按歌曲时长差值择优匹配原版（防止误命中 Live 或前奏长度不同的翻唱版）
             string q = string.IsNullOrWhiteSpace(artist) ? title : $"{title} {artist}";
             using var sResp = await _http.GetAsync($"https://lrclib.net/api/search?q={Uri.EscapeDataString(q)}", ct);
             if (!sResp.IsSuccessStatusCode) return null;
@@ -195,16 +195,28 @@ public sealed class MiniLyricsService : IDisposable
             using var arrDoc = JsonDocument.Parse(sJson);
             if (arrDoc.RootElement.ValueKind != JsonValueKind.Array) return null;
 
+            string? bestLrc = null;
+            double bestDiff = double.MaxValue;
             foreach (var el in arrDoc.RootElement.EnumerateArray())
             {
-                if (el.TryGetProperty("syncedLyrics", out var sl) && sl.ValueKind == JsonValueKind.String)
+                if (!el.TryGetProperty("syncedLyrics", out var sl) || sl.ValueKind != JsonValueKind.String)
+                    continue;
+                string? lrc = sl.GetString();
+                if (string.IsNullOrWhiteSpace(lrc)) continue;
+
+                double candDurMs = el.TryGetProperty("duration", out var dEl) && dEl.TryGetDouble(out var dv) ? dv * 1000.0 : 0;
+                double diff = (durationMs > 1000 && candDurMs > 1000) ? Math.Abs(candDurMs - durationMs) : 0;
+                if (bestLrc == null || diff < bestDiff)
                 {
-                    string? lrc = sl.GetString();
-                    if (string.IsNullOrWhiteSpace(lrc)) continue;
-                    var lines = ParseLrc(lrc, null);
-                    if (lines.Count >= 3)
-                        return new MiniLyricDoc { SongKey = songKey, Source = "lrclib", Lines = lines };
+                    bestLrc = lrc;
+                    bestDiff = diff;
                 }
+            }
+            if (!string.IsNullOrWhiteSpace(bestLrc) && (durationMs <= 1000 || bestDiff <= 15000))
+            {
+                var lines = ParseLrc(bestLrc, null);
+                if (lines.Count >= 3)
+                    return new MiniLyricDoc { SongKey = songKey, Source = "lrclib", Lines = lines };
             }
         }
         catch { }
@@ -231,7 +243,19 @@ public sealed class MiniLyricsService : IDisposable
         return null;
     }
 
+    private static readonly Regex FeatStripRegex = new(@"\s*[\(\[（【](?:feat\.?|ft\.?|with).*?[\)\]）】]\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private async Task<MiniLyricDoc?> TryFetchNetEaseAsync(string songKey, string title, string artist, double durationMs, CancellationToken ct)
+    {
+        var doc = await TryFetchNetEaseOnceAsync(songKey, title, artist, durationMs, ct);
+        if (doc != null) return doc;
+        string cleaned = FeatStripRegex.Replace(title, " ").Trim();
+        if (!string.IsNullOrEmpty(cleaned) && !string.Equals(cleaned, title, StringComparison.OrdinalIgnoreCase))
+            return await TryFetchNetEaseOnceAsync(songKey, cleaned, artist, durationMs, ct);
+        return null;
+    }
+
+    private async Task<MiniLyricDoc?> TryFetchNetEaseOnceAsync(string songKey, string title, string artist, double durationMs, CancellationToken ct)
     {
         try
         {

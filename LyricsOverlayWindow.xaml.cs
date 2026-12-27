@@ -38,6 +38,8 @@ public partial class LyricsOverlayWindow : Window
     public event Action<bool>? LockToggled;
     public event Action? CloseRequested;
     public event Action<double>? FontSizeChanged;
+    public event Action<int>? OffsetAdjusted;
+    public event Action? OffsetResetRequested;
 
     public LyricsOverlayWindow(PetState state)
     {
@@ -231,6 +233,24 @@ public partial class LyricsOverlayWindow : Window
     private void BtnPrev_Click(object sender, RoutedEventArgs e) => PrevClicked?.Invoke();
     private void BtnPlayPause_Click(object sender, RoutedEventArgs e) => PlayPauseClicked?.Invoke();
     private void BtnNext_Click(object sender, RoutedEventArgs e) => NextClicked?.Invoke();
+    public void UpdateOffsetBadge(int offsetMs)
+    {
+        if (offsetMs == 0)
+        {
+            BtnOverlayOffsetReset.Content = "0.0s";
+            BtnOverlayOffsetReset.Foreground = new SolidColorBrush(WpfColor.FromRgb(191, 203, 255));
+        }
+        else
+        {
+            double sec = offsetMs / 1000.0;
+            BtnOverlayOffsetReset.Content = sec > 0 ? $"+{sec:0.0}s" : $"{sec:0.0}s";
+            BtnOverlayOffsetReset.Foreground = new SolidColorBrush(WpfColor.FromRgb(255, 222, 138));
+        }
+    }
+
+    private void BtnOffsetSlower_Click(object sender, RoutedEventArgs e) => OffsetAdjusted?.Invoke(-500);
+    private void BtnOffsetReset_Click(object sender, RoutedEventArgs e) => OffsetResetRequested?.Invoke();
+    private void BtnOffsetFaster_Click(object sender, RoutedEventArgs e) => OffsetAdjusted?.Invoke(+500);
     private void BtnFontDown_Click(object sender, RoutedEventArgs e) => ApplyFontSize(_state.DesktopLyricsFontSize - 2.0);
     private void BtnFontUp_Click(object sender, RoutedEventArgs e) => ApplyFontSize(_state.DesktopLyricsFontSize + 2.0);
     private void BtnLock_Click(object sender, RoutedEventArgs e)

@@ -52,6 +52,7 @@ public class PetState
     public double DesktopLyricsFontSize { get; set; } = 28.0;
     public double? DesktopLyricsLeft { get; set; }
     public double? DesktopLyricsTop { get; set; }
+    public Dictionary<string, int> LyricOffsetsMs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string ManualExpression { get; set; } = "auto";
     // 旧字段保留以兼容反序列化既有 state.json
     public double QuotaBaselinePercent { get; set; } = 100.0;
@@ -123,6 +124,9 @@ public class PetState
                         loaded.QuotaCalibratedAtUtc = DateTime.UtcNow;
                         loaded.Save();
                     }
+                    loaded.LyricOffsetsMs = loaded.LyricOffsetsMs != null
+                        ? new Dictionary<string, int>(loaded.LyricOffsetsMs, StringComparer.OrdinalIgnoreCase)
+                        : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                     return loaded;
                 }
             }
